@@ -3,7 +3,7 @@ let diag25={data:null,loading:false,error:"",course:"all",sort:"windows",filter:
 const dayStarts25=[540,655,780,895,1010];
 const validTime25=t=>t&&Number.isInteger(t.start)&&Number.isInteger(t.end)&&t.start>=0&&t.end<=1440&&t.end>t.start;
 function dayMetrics25(cards,date){
- const result={date,cards:cards.length,validCards:0,invalidCards:0,blocks:0,multiBlocks:0,windows:0,windowDays:0,breakMinutes:0,lessonMinutes:0,span:0,longDays:0,oneBlockDays:0,earlyDays:0,lateDays:0,usable:false};
+ const result={date,cards:cards.length,validCards:0,invalidCards:0,blocks:0,multiBlocks:0,windows:0,windowDays:0,breakMinutes:0,lessonMinutes:0,span:0,longDays:0,oneBlockDays:0,earlyDays:0,lateDays:0,usable:false,windowStarts:[]};
  const valid=cards.filter(x=>validTime25(x.timing));result.validCards=valid.length;result.invalidCards=cards.length-valid.length;
  // An unknown interval makes all daily time indicators incomplete. Do not treat it as free time.
  if(!cards.length||result.invalidCards)return result;
@@ -20,7 +20,8 @@ function dayMetrics25(cards,date){
  result.earlyDays=Number(blocks[0].start<=540);result.lateDays=Number(blocks.at(-1).end>=1105);
  for(let i=1;i<blocks.length;i++){
    let a=blocks[i-1],b=blocks[i];result.breakMinutes+=b.start-a.end;
-   result.windows+=dayStarts25.filter(s=>s>=a.end&&s+95<=b.start).length;
+   result.windowStarts.push(...dayStarts25.filter(s=>s>=a.end&&s+95<=b.start));
+   result.windows=result.windowStarts.length;
  }
  result.windowDays=Number(result.windows>0);
  if(result.span!==result.lessonMinutes+result.breakMinutes)throw Error("Баланс времени нарушен");

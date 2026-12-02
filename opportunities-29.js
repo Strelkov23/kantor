@@ -58,9 +58,12 @@ function routeSafe29(before,after){
 }
 function candidates29(d){
  const results=[],reasons={},groupCounts=new Map(d.groups.map(g=>[g.group,0]));
- const skip=k=>reasons[k]=(reasons[k]||0)+1;
+ const dayReasons={};
  let attempts=0,eligible=0;
  for(const q of d.cards){
+  const key=q.group+"|"+q.date;
+  const local=dayReasons[key]||= {};
+  const skip=k=>{reasons[k]=(reasons[k]||0)+1;local[k]=(local[k]||0)+1};
   if(!q.eligible){skip("notEligible");continue}eligible++;
   const g=d.byGroup.get(q.group+"|"+q.date),t=unique29(d.byTeacher.get(q.teacher+"|"+q.date)),r=d.byRoom.get(q.roomKey+"|"+q.date),date=d.byDate.get(q.date);
   if(g.some(x=>!x.time)||t.some(x=>!x.time)||r.some(x=>!x.time)||collision29(g)||collision29(t)||r.some(x=>x.id!==q.id&&overlap29(x,q))){skip("sourceOverlapOrTime");continue}
@@ -90,7 +93,7 @@ function candidates29(d){
  // Recheck each reported move against the original flat snapshot rather than relying
  // on the indexes used to generate it.
  for(const x of results)if(!auditMove29(d.cards,x))throw Error("Независимая проверка переноса не пройдена");
- return {checked:d.checked,eligible,attempts,reasons,results,groupCounts:Object.fromEntries(groupCounts)};
+ return {checked:d.checked,eligible,attempts,reasons,dayReasons,results,groupCounts:Object.fromEntries(groupCounts)};
 }
 function auditMove29(cards,x){
  const q=cards.find(c=>c.id===x.id);

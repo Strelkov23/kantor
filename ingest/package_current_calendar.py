@@ -3,6 +3,7 @@ import argparse,json
 from datetime import date,datetime,timedelta,timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
+from semester import group_url, validate_semester
 ROOT=Path(__file__).resolve().parents[1]
 SECTIONS=("groupScheduleCurrentWeekAccordion","groupScheduleNextWeekAccordion")
 def require(ok,msg):
@@ -13,7 +14,7 @@ def package(source,catalog,now=None):
     checked=datetime.fromisoformat(m["checked"])
     require(checked.tzinfo is not None and timedelta(minutes=-5)<=now-checked<=timedelta(hours=12),"Invalid timestamp")
     today=checked.astimezone(ZoneInfo("Europe/Moscow")).date()
-    require(date(2026,9,1)<=today<=date(2027,1,31),"Outside configured semester guard")
+    validate_semester(today)
     monday=today-timedelta(days=today.weekday())
     expected={g["id"]:g["course"] for g in catalog["groups"]}
     gs=m["groups"]
@@ -25,7 +26,7 @@ def package(source,catalog,now=None):
         require(fn.endswith(".json") and fn[:-5].isdigit() and fn not in names and g["status"]=="extracted" and g["course"]==expected[g["group"]],"Invalid group metadata")
         names.add(fn)
         f=json.loads((source/fn).read_text(encoding="utf-8"))
-        require(f["checked"]==m["checked"] and f["group"]==g["group"] and f["course"]==g["course"] and f["url"]==g["url"]=="https://eg.timacad.ru/schedule/groups/?academic_year=2026&group="+fn[:-5],"Mismatched group payload")
+        require(f["checked"]==m["checked"] and f["group"]==g["group"] and f["course"]==g["course"] and f["url"]==g["url"]==group_url(fn[:-5]),"Mismatched group payload")
         sections=f["sections"]
         require([s["id"] for s in sections]==list(SECTIONS),"Missing calendar sections")
         dates={}

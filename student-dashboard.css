@@ -1,0 +1,77 @@
+:root {
+  --nav:#163936; --ink:#172e2b; --mut:#50635f; --line:#d5dfd9; --accent:#126853; --bg:#f4f6f1;
+}
+body {font-family:Inter,"Segoe UI",system-ui,sans-serif}
+header {padding-block:14px;background:#163936}
+header h1 {font-size:23px}
+main {max-width:1220px}
+header .tag {border-color:#729089;color:#dce7df}
+#nav {padding:6px;border-radius:12px}
+.nav-main12 button {flex:1;background:transparent;min-height:44px}
+.nav-main12 button.active {background:#dcebe1;color:#154637}
+button {transition:background .15s,border-color .15s}
+button:hover:not(:disabled) {border-color:#4f8071}
+button:focus-visible, select:focus-visible, a:focus-visible {outline:3px solid #ba861d;outline-offset:3px}
+.scheduleHero {display:grid;grid-template-columns:1.55fr 1fr;align-items:center;gap:20px;padding:clamp(22px,4vw,48px);background:#143e38;color:white;border-radius:20px;margin-bottom:16px}
+.scheduleHero h2 {font:600 clamp(34px,5vw,60px)/1.07 Georgia,serif;letter-spacing:-.04em;margin:8px 0 24px}
+.campusLabel {font-size:13px;font-weight:600;letter-spacing:.035em;color:#d0dfce;margin:0}
+.heroArt svg {width:100%;max-height:215px}
+.schedulePicker,.sourceLinks,.gapTimes,.daySwitch {display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px}
+.schedulePicker label {color:#dae9de;min-width:170px}
+.schedulePicker select,.schedulePicker button {min-height:46px;font-size:16px}
+.schedulePicker button {color:#163d34;background:#d6edac;border-color:transparent;font-weight:700}
+#nextLesson56:not(:empty) {border-top:1px solid #507269;margin-top:18px;padding-top:12px}
+#nextLesson56 small {color:#d7e9de}
+#nextLesson56 p {margin:3px 0}
+.dashTasks,.dashStats,.gapFilters {display:grid;gap:12px}
+.dashTasks {grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:20px}
+.dashTasks button {display:grid;grid-template-columns:44px 1fr;gap:1px 14px;align-content:center;text-align:left;padding:18px;background:#fff;border-radius:14px;min-height:84px}
+.dashTasks button span {grid-row:span 2;display:grid;place-items:center;align-self:center;background:#e6f0dc;color:#315b41;width:44px;height:44px;border-radius:12px}
+.dashTasks button:nth-child(2) span {background:#e2ecf2;color:#37586d}
+.dashTasks svg {width:24px;height:24px}
+.dashTasks b {font-size:19px;line-height:1.3}
+.dashTasks small,.dashOverview>p,.sourceLinks a {color:var(--mut)}
+.dashStats {grid-template-columns:repeat(4,minmax(0,1fr));margin:15px 0}
+.dashStat {position:relative;text-align:left;background:#f5f8f2;min-height:96px}
+.dashStat small {display:block;padding-right:12px}
+.dashStat strong {font-variant-numeric:tabular-nums}
+.dashStat span {position:absolute;right:10px;bottom:15px;color:#577a60}
+.sourceLinks {align-items:center;margin-top:12px}
+.sourceLinks a {font-weight:600}
+.sourceLinks button,.daySwitch button {min-height:44px}
+.gapFilters {grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px}
+.gapPanel label {max-width:100%;font-size:14px}
+.gapPanel select {width:100%;min-height:44px;font-size:16px}
+.gapTimes {margin-top:12px}
+.gapTimes b {border-radius:8px;padding:5px 10px;background:#f6edce;color:#614617}
+.gapResult {margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+.gapResult li {margin-bottom:6px}
+.gapTimeline {list-style:none;padding:0}
+.gapTimeline li {display:flex;gap:14px;padding:10px;border-left:3px solid #c8d6cc;background:#f6f8f4}
+.gapTimeline li.changed {border-color:#197458;background:#e7f2e7}
+.gapTimeline small {display:block;color:var(--mut)}
+.daySwitch button[aria-pressed=true] {background:var(--nav);color:white}
+@media(max-width:700px){
+ .scheduleHero {grid-template-columns:1fr}
+ .heroArt {display:none}
+ .dashTasks {gap:8px}
+ .dashTasks button {display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:14px}
+ .dashTasks button span {align-self:flex-start;width:34px;height:34px}
+ .dashTasks b {font-size:16px}
+ .dashStats {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gapFilters {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gapFilters label:last-child {grid-column:1/-1}
+ .schedulePicker {align-items:stretch}
+ .schedulePicker label,.schedulePicker button {flex:1 1 180px}
+ .nav-main12 button {flex:1 1 30%}
+ header .tag {display:none}
+ .dayPreview45 .compare-grid24[data-side=before]>:last-child,.dayPreview45 .compare-grid24[data-side=after]>:first-child {display:none}
+}
+@media(min-width:701px){.dayPreview45 .daySwitch{display:none}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+.scopeSummary {padding:12px 16px;border-left:3px solid #347a62;background:#edf5ee}
+.moveReview small {display:block;color:var(--mut)}
+@media(max-width:700px){
+ header {padding-block:12px}
+ header p {display:none}
+}

@@ -114,14 +114,24 @@ jobs:
                     }
                     if(id==='home12') {
                       const home=page.locator('#tool16-home12');
-                      for(const title of ['1. Исходное расписание','2. Критерии и ограничения оптимизации','3. Расчёт и сравнение альтернатив']){
+                      for(const title of ['Моё расписание','Расписание института']){
                         assert.ok(await home.getByRole('heading',{name:title,exact:true}).isVisible());
                       }
-                      await home.getByRole('button',{name:'Расчёт альтернатив',exact:true}).waitFor();
+                      await home.getByRole('button',{name:'Сравнить варианты',exact:true}).waitFor();
                       await page.waitForFunction(()=>{const d=visual12.homeDiag;return !!d&&d.checked===visual12.calendar?.checked},null,{timeout:30000});
                       const metrics=await page.evaluate(()=>({groups:visual12.homeDiag.groups.length,cards:visual12.homeDiag.totals.cards,windows:visual12.homeDiag.totals.windows}));
                       assert.deepEqual(metrics,{groups:83,cards:2599,windows:92});
                       assert.ok(await home.locator('.metric').filter({hasText:'Окна между парами'}).locator('strong').filter({hasText:/^92$/}).isVisible());
+                      await home.locator('#gapStat56').click();
+                      await home.locator('#gapCourse').selectOption('2');
+                      await home.locator('#gapWeek').selectOption('2026-11-30');
+                      await home.locator('#gapCheck').click();
+                      await home.locator('.gapResult').waitFor();
+                      assert.ok(await home.locator('#gapOriginal').isVisible());
+                      await home.locator('#gapModels').click();
+                      assert.equal(await page.locator('#guideCourse45').inputValue(),'2');
+                      assert.equal(await page.locator('#guideWeek45').inputValue(),'lower');
+                      await page.locator('#nav .nav-main12 [data-tab="home12"]').click();
                     }
                     if(id==='space12') {
                       await page.locator("#campusRefresh28").waitFor();

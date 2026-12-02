@@ -92,6 +92,14 @@ function sync40(){
  }return s;
 }
 function store40(){const s=sync40();try{localStorage.setItem(storage40,JSON.stringify(s.data));s.msg="Паспорт сохранён на этом устройстве."}catch(e){s.msg="Локальное хранение недоступно. Выгрузите JSON."}invalidate39()}
+const labels40={
+ "group-profile":"Нет паспорта группы","teacher-profile":"Нет паспорта преподавателя","room-profile":"Нет паспорта аудитории",
+ "group-blocked":"Группа занята","teacher-blocked":"Преподаватель занят","room-blocked":"Аудитория занята",
+ capacity:"Недостаточная вместимость","capacity-unknown":"Вместимость или численность не подтверждены",
+ equipment:"Не хватает оборудования","equipment-unknown":"Оснащение или требования не подтверждены",
+ accessibility:"Помещение недоступно","accessibility-unknown":"Доступность помещения не подтверждена",
+ "accessibility-requirement-unknown":"Требования к доступности не уточнены","teacher-unknown-day":"Неоднозначная занятость преподавателя"
+};
 const fieldLabels40={size:"Численность группы",maxPairs:"Максимум карточек в день",minBreak:"Минимальный перерыв, мин",earliest:"Начало не раньше (минуты от полуночи)",latest:"Конец не позже (минуты от полуночи)",lunchStart:"Начало обеденного окна",lunchEnd:"Конец обеденного окна",lunchMinutes:"Минимум непрерывного перерыва, мин",accessible:"Требуется / подтверждена доступность",capacity:"Вместимость",floor:"Этаж (уточнение номера)",equipment:"Оснащение (через точку с запятой)"};
 function render40(){
  const s=sync40();if(!s.source)return "";
