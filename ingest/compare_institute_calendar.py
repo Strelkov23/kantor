@@ -3,6 +3,8 @@ Produces review snapshots, never modifies original PDF data or solver input."""
 import argparse,json,re,time,hashlib
 from datetime import datetime,date,timedelta,timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
+from semester import group_url, validate_semester
 from compare_calendar import extract,compare,normalized_text
 from check_group_pages import read
 from urllib.error import HTTPError, URLError
@@ -72,6 +74,7 @@ def main():
     parser.add_argument("--require-complete",action="store_true")
     args=parser.parse_args()
     OUT=args.out.resolve()
+    validate_semester(datetime.now(ZoneInfo("Europe/Moscow")).date())
     mapping=json.loads((ROOT/"data/electronic-groups-09.json").read_text(encoding="utf-8"))
     sources={i:json.loads((ROOT/f"data/normalized/course-{i}.json").read_text(encoding="utf-8")) for i in range(1,6)}
     expected={g for d in sources.values() for g in d["groups"]}
@@ -85,7 +88,7 @@ def main():
         row={"group":name,"course":course,"url":g["url"]};report["groups"].append(row)
         try:
             # Strictly use the public selector URL, not arbitrary stored addresses.
-            expected_url="https://eg.timacad.ru/schedule/groups/?academic_year=2026&group="+str(g["group_id"])
+            expected_url=group_url(g["group_id"])
             if g["url"]!=expected_url:raise ValueError("unexpected public URL")
             html=read_with_retry(expected_url);records,sections=extract(html,g)
             if not records:raise ValueError("no lesson cards")
