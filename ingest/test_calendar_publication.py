@@ -59,4 +59,44 @@ class CalendarTransportTest(unittest.TestCase):
         with self.assertRaises(URLError):read_with_retry("https://example.invalid",reader,pause)
         self.assertEqual(reader.call_count,3);self.assertEqual(pause.call_count,2)
 
+from unittest.mock import patch
+import compare_institute_calendar as collector
+
+class CalendarOutageGuardTest(unittest.TestCase):
+    def test_three_consecutive_transport_failures(self):
+        guard=collector.CollectionGuard()
+        for _ in range(2):
+            self.assertIsNone(guard.observe(URLError("offline")))
+        self.assertEqual(guard.observe(TimeoutError("timeout")),"consecutive-transport-failures")
+
+    def test_success_and_non_transport_reset_streak(self):
+        guard=collector.CollectionGuard()
+        for reset in (None, ValueError("invalid card"), HTTPError("https://example.invalid",404,"missing",{},None)):
+            self.assertIsNone(guard.observe(TimeoutError()))
+            self.assertIsNone(guard.observe(TimeoutError()))
+            self.assertIsNone(guard.observe(reset))
+            self.assertEqual(guard.consecutive,0)
+
+    def test_server_cooldown(self):
+        for status in (429,503):
+            guard=collector.CollectionGuard()
+            error=HTTPError("https://example.invalid",status,"cooldown",{"Retry-After":"120"},None)
+            self.assertEqual(guard.observe(error),"server-cooldown")
+
+    def test_outage_retains_incomplete_diagnostic_and_blocks_publication(self):
+        with tempfile.TemporaryDirectory() as d:
+            output=Path(d)/"calendar"
+            with patch.object(collector,"OUT",output), patch("sys.argv",["collect","--out",str(output),"--require-complete"]), patch.object(collector,"validate_semester"), patch.object(collector,"read_with_retry",side_effect=URLError("offline")) as read, patch.object(collector.time,"sleep"):
+                with self.assertRaisesRegex(SystemExit,"publication blocked"):
+                    collector.main()
+            self.assertEqual(read.call_count,3)
+            report=json.loads((output/"manifest.json").read_text(encoding="utf-8"))
+            self.assertFalse(report["complete"])
+            self.assertEqual(report["stopReason"],"consecutive-transport-failures")
+            self.assertEqual(len(report["groups"]),83)
+            self.assertEqual(report["totals"]["groups"],0)
+            self.assertEqual(report["totals"]["failed"],83)
+            self.assertEqual(report["totals"]["skipped"],80)
+            self.assertEqual(list(output.glob("*.json")),[output/"manifest.json"])
+
 if __name__=="__main__":unittest.main()

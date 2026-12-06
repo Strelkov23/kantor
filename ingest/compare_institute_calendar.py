@@ -31,6 +31,27 @@ def read_with_retry(url, reader=read, pause=time.sleep):
         print("RETRY",url,attempt+1,"in",delay,"s",flush=True)
         pause(delay)
 
+class CollectionGuard:
+    """Stop requests to the same host after a sustained outage or rate limit."""
+    def __init__(self):
+        self.consecutive = 0
+        self.reason = None
+
+    def observe(self, error=None):
+        if self.reason:
+            return self.reason
+        if isinstance(error, HTTPError):
+            if error.code == 429 or (error.code == 503 and error.headers and error.headers.get("Retry-After")):
+                self.reason = "server-cooldown"
+                return self.reason
+            transient = error.code in (408, 500, 502, 503, 504)
+        else:
+            transient = isinstance(error, (URLError, TimeoutError, ConnectionError, RemoteDisconnected, IncompleteRead))
+        self.consecutive = self.consecutive + 1 if transient else 0
+        if self.consecutive >= 3:
+            self.reason = "consecutive-transport-failures"
+        return self.reason
+
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"data/calendar-11"
 STARTS=(540,655,780,895,1010)
@@ -83,9 +104,13 @@ def main():
     OUT.mkdir(parents=True,exist_ok=True)
     checked=datetime.now(timezone.utc).isoformat()
     report={"version":"0.11","checked":checked,"scope":"83 full-time undergraduate/specialist groups, IEAIC only","status":"review-only","groups":[]}
+    guard=CollectionGuard()
     for g in gs:
         name=g["group"];course=next(i for i,d in sources.items() if name in d["groups"]);source=sources[course]
         row={"group":name,"course":course,"url":g["url"]};report["groups"].append(row)
+        if guard.reason:
+            row.update(status="skipped",error=guard.reason)
+            continue
         try:
             # Strictly use the public selector URL, not arbitrary stored addresses.
             expected_url=group_url(g["group_id"])
@@ -97,9 +122,14 @@ def main():
             row.update(status="extracted",counts=count(c["status"] for c in cards),timing=count(c["timing"]["status"] for c in cards),teachers=count(c.get("teacherCheck","not-evaluable") for c in cards),rooms=count(c.get("numberedRoomCheck","not-evaluable") for c in cards),notSeen=len(comp["pdfNotSeen"]),weekEvidence=comp["weekEvidence"],cards=len(cards),file=str(g["group_id"])+".json")
             payload={"version":"0.11","checked":checked,"group":name,"course":course,"url":expected_url,"pdfSource":source["source"],"pdfHash":source["sourceHash"],"sections":sections,**comp}
             (OUT/row["file"]).write_text(json.dumps(payload,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
+            guard.observe()
             print("GROUP",name,row["cards"],row["counts"],flush=True)
         except Exception as e:
             row.update(status="unavailable",error=str(e));print("ERROR",name,str(e),flush=True)
+            if guard.observe(e):
+                report["stopReason"]=guard.reason
+                print("COLLECTION_STOP",guard.reason,flush=True)
+                continue
         time.sleep(1.5)
     success=[g for g in report["groups"] if g["status"]=="extracted"]
     totals={"groups":len(success),"failed":83-len(success),"cards":sum(g["cards"] for g in success),"notSeen":sum(g["notSeen"] for g in success)}
@@ -109,6 +139,8 @@ def main():
             for key,val in g[k].items():totals[k][key]=totals[k].get(key,0)+val
     report["totals"]=totals
     report["complete"]=len(success)==83
+    if guard.reason:
+        totals["skipped"]=sum(g["status"]=="skipped" for g in report["groups"])
     (OUT/"manifest.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print("TOTALS",json.dumps(totals,ensure_ascii=False),flush=True)
     # Scheduled publication runs in a temporary output directory, never on the frozen research snapshot.
