@@ -70,6 +70,17 @@ async function calendarSnapshot27(force=false){
    await cachePromise;
    const best=newestSnapshot51(currentCalendar27,cached);
    if(best){currentCalendar27={...best,warning:reason};return currentCalendar27}
+   // First visit with a blocked raw GitHub endpoint: try the validated
+   // bundle deployed with this site before falling back to the frozen archive.
+   const localController=new AbortController(),localTimer=setTimeout(()=>localController.abort(),6000);
+   try{
+      const res=await fetch("data/current/calendar.json",{cache:"no-store",signal:localController.signal});
+      if(!res.ok)throw Error("HTTP "+res.status);
+      const raw=await res.json(),snap=validateBundle27(raw,instituteCatalog);
+      currentCalendar27={...snap,bundled:true,warning:reason+" Используется проверенный пакет сайта."};
+      void writeCache51(raw);return currentCalendar27;
+   }catch(e){/* Invalid or unavailable local bundle must not be used. */}
+   finally{clearTimeout(localTimer)}
    const m=await getJson08("data/calendar-11/manifest.json");
    if(m.complete!==true||m.groups.length!==83)throw Error("Резервный снимок неполон");
    currentCalendar27={manifest:m,files:null,source:"frozen",warning:reason};return currentCalendar27;
@@ -114,10 +125,11 @@ async function calendarFiles27(snap){
  }
  let a=[];for(let i=0;i<snap.manifest.groups.length;i+=6)a.push(...await Promise.all(snap.manifest.groups.slice(i,i+6).map(g=>calendarFile27(snap,g))));return a;
 }
-function calendarStatus27(snap,now=Date.now()){
- if(!snap)return "Снимок ещё не загружен.";
- const checked=Date.parse(snap.manifest.checked),age=(now-checked)/3600000,old=age>36;
- const fmt=new Intl.DateTimeFormat("ru-RU",{timeZone:"Europe/Moscow",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
+function calendarFreshness57(snap,now=Date.now()){
+ if(!snap)return {state:"missing",period:null};
+ const checked=Date.parse(snap.manifest?.checked);
+ if(!Number.isFinite(checked))return {state:"missing",period:null};
+ const age=(now-checked)/3600000,old=age>36;
  // Historical snapshots also have a real period, even without a bundle envelope.
  let period=snap.period;
  if(!period&&Number.isFinite(checked)){
@@ -125,8 +137,15 @@ function calendarStatus27(snap,now=Date.now()){
   const d=new Date(v("year")+"-"+v("month")+"-"+v("day")+"T00:00:00Z");d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
   const start=d.toISOString().slice(0,10);d.setUTCDate(d.getUTCDate()+13);period={start,end:d.toISOString().slice(0,10)};
  }
- const isoToday=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Moscow",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(now));
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Moscow",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(now)),value=k=>parts.find(x=>x.type===k)?.value;
+ const isoToday=value("year")+"-"+value("month")+"-"+value("day");
  const expired=period&&isoToday>period.end;
+ return {state:expired?"expired":snap.source==="frozen"?"archive":old?"stale":snap.warning?"fallback":"fresh",period,old,expired,checked};
+}
+function calendarStatus27(snap,now=Date.now()){
+ const {state,period,old,expired,checked}=calendarFreshness57(snap,now);
+ if(state==="missing")return "Снимок ещё не загружен.";
+ const fmt=new Intl.DateTimeFormat("ru-RU",{timeZone:"Europe/Moscow",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
  const dateText=s=>s.split("-").reverse().join(".");
- return (snap.source==="current"?(snap.cached?"Последний проверенный снимок из памяти устройства":"Последний полученный автоматический снимок"):"Резервный исторический снимок")+" · "+fmt.format(new Date(checked))+" (МСК). "+(period?"Период: "+dateText(period.start)+" – "+dateText(period.end)+". ":"")+(expired?"Период расписания истёк; это архив, не текущие занятия. ":old?"Снимок старше 36 часов. ":"")+(snap.warning||"")+" Оперативные изменения проверяйте в журнале вуза.";
+ return (snap.source==="current"?(snap.cached?"Последний проверенный снимок из памяти устройства":snap.bundled?"Проверенный пакет, опубликованный вместе с сайтом":"Последний полученный автоматический снимок"):"Резервный исторический снимок")+" · "+fmt.format(new Date(checked))+" (МСК). "+(period?"Период: "+dateText(period.start)+" – "+dateText(period.end)+". ":"")+(expired?"Период расписания истёк; это архив, не текущие занятия. ":old?"Снимок старше 36 часов. ":"")+(snap.warning||"")+" Оперативные изменения проверяйте в журнале вуза.";
 }
