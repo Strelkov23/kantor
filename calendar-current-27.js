@@ -69,7 +69,7 @@ async function calendarSnapshot27(force=false){
    }catch(e){reason="Последнее обновление недоступно."}finally{clearTimeout(timer)}
    await cachePromise;
    const best=newestSnapshot51(currentCalendar27,cached);
-   if(best){currentCalendar27={...best,warning:reason};return currentCalendar27}
+   if(best&&best.source==="current"){currentCalendar27={...best,warning:reason};return currentCalendar27}
    // First visit with a blocked raw GitHub endpoint: try the validated
    // bundle deployed with this site before falling back to the frozen archive.
    const localController=new AbortController(),localTimer=setTimeout(()=>localController.abort(),6000);
@@ -81,6 +81,7 @@ async function calendarSnapshot27(force=false){
       void writeCache51(raw);return currentCalendar27;
    }catch(e){/* Invalid or unavailable local bundle must not be used. */}
    finally{clearTimeout(localTimer)}
+   if(best){currentCalendar27={...best,warning:reason};return currentCalendar27}
    const m=await getJson08("data/calendar-11/manifest.json");
    if(m.complete!==true||m.groups.length!==83)throw Error("Резервный снимок неполон");
    currentCalendar27={manifest:m,files:null,source:"frozen",warning:reason};return currentCalendar27;
