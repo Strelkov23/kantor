@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<title>КАНТОР</title>
+<rect width="120" height="120" rx="22" fill="#08243e"/>
+<path d="M22 30h16v26l28-28h21L55 60l32 32H65L38 65v27H22z" fill="#f3f8fc"/>
+<path d="M70 83V71h10v12zm14 0V62h10v21zm14 0V47h10v36z" fill="#28d5cd"/>
+<path d="M68 55 82 43l9 4 15-17m-11 0h11v11" fill="none" stroke="#f6ca63" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
