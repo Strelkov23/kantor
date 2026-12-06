@@ -2,6 +2,8 @@
 const gapView = {open:false, course:"all", group:"", week:"", key:"", choice:0, side:"before", screen:null, pending:null, error:""};
 
 function nextLesson56(group, now=new Date()){
+ const freshness=calendarFreshness57(visual12.calendarSnapshot,now.getTime());
+ if(freshness.state==="expired")return '<p>Период сохранённого расписания закончился. Проверьте официальный журнал.</p>';
  const detail=visual12.groupFiles?.get(group);
  if(!detail || detail.checked!==visual12.calendar?.checked)return "";
  const today=now.toLocaleDateString("sv-SE",{timeZone:"Europe/Moscow"});
@@ -16,11 +18,16 @@ function nextLesson56(group, now=new Date()){
  simultaneous.map(row=>'<p><b>'+esc(row.calendar.time)+'</b> '+esc(row.calendar.subject)+' · '+esc(row.calendar.rooms||"Аудитория уточняется")+'</p>').join("");
 }
 
+function calendarNotice57(snap,now=Date.now()){
+ const {state}=calendarFreshness57(snap,now);
+ const messages={missing:"Расписание ещё не загружено.",fresh:"Проверенный снимок расписания",fallback:"Используется сохранённый проверенный снимок",stale:"Расписание не обновлялось более 36 часов",archive:"Показан исследовательский архив",expired:"Период расписания закончился"};
+ return '<div class="notice" role="status"><b>'+messages[state]+'</b><br>'+esc(calendarStatus27(snap,now))+' <a href="https://eg.timacad.ru/schedule/groups/">Официальный журнал</a></div>';
+}
 function renderHome12(){
  const c=visual12.calendar,d=visual12.homeDiag?.checked===c?.checked?visual12.homeDiag:null;
  const choice=homeChoice23??personal23.group;
  const stat=(label,value,action)=>'<button class="metric dashStat" '+action+'><small>'+label+'</small><strong>'+esc(value??"—")+'</strong><span aria-hidden="true">↗</span></button>';
- return '<section class="scheduleHero"><div><p class="campusLabel">Институт экономики и управления АПК</p><h2>Моё расписание</h2><div class="schedulePicker"><label>Учебная группа<select id="homeGroup23">'+personalOptions23(choice)+'</select></label><button id="homeOpen23">Показать расписание</button></div><div id="nextLesson56" aria-live="polite">'+nextLesson56(choice)+'</div></div><div class="heroArt">'+heroPicture12()+'</div></section>'+
+ return '<section class="scheduleHero"><div><p class="campusLabel">Институт экономики и управления АПК</p><h2>Моё расписание</h2><div class="schedulePicker"><label>Учебная группа<select id="homeGroup23">'+personalOptions23(choice)+'</select></label><button id="homeOpen23">Показать расписание</button></div><div id="nextLesson56" aria-live="polite">'+nextLesson56(choice)+'</div>'+calendarNotice57(visual12.calendarSnapshot)+'<button id="refreshHome57" '+(visual12.loading||visual12.homeDiagLoading?"disabled":"")+' >Обновить расписание</button></div><div class="heroArt">'+heroPicture12()+'</div></section>'+
  '<div class="dashTasks"><button id="findGaps56" aria-expanded="'+gapView.open+'" aria-controls="gapExplorer"><span>'+icon12("calendar")+'</span><b>Найти окно</b><small>Проверить свободные пары по группам</small></button><button id="compare56" aria-label="Сравнить варианты"><span>'+icon12("chart")+'</span><b>Сравнить варианты</b><small>Посмотреть эффект переносов</small></button></div>'+
  '<div id="gapExplorer">'+(gapView.open?gapExplorer56(d):"")+'</div>'+
  '<section class="panel dashOverview"><h2>Расписание института</h2><p>'+esc(c?calendarStatus27(visual12.calendarSnapshot):visual12.loading?"Загружаем расписание…":"Данные пока недоступны.")+'</p>'+
@@ -84,6 +91,7 @@ async function checkGap56(key){
  finally{s.pending=null;if(visible16("home12"))render()}
 }
 function bindDashboard56(){
+ on("refreshHome57","click",()=>loadVisual12(true));
  const open=()=>{gapView.open=true;render();$("gapHeading")?.focus()};
  on("findGaps56","click",()=>{if(gapView.open){gapView.open=false;render();$("findGaps56")?.focus()}else open()});
  on("gapStat56","click",open);

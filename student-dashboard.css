@@ -75,3 +75,10 @@ button:focus-visible, select:focus-visible, a:focus-visible {outline:3px solid #
  header {padding-block:12px}
  header p {display:none}
 }
+
+/* Release 0.57: source status must stay readable on the dark student hero. */
+.scheduleHero .notice {margin:14px 0 10px;padding:10px 12px;color:#21382e;background:#f4f7ed;border:1px solid #c9dbc6;font-size:13px;overflow-wrap:anywhere}
+.scheduleHero .notice a {color:#075b49;text-decoration:underline}
+.scheduleHero #refreshHome57 {min-height:44px;background:#fff;color:#163d34;border-color:#b9d1c5;font-weight:600}
+.scheduleHero #refreshHome57:disabled {opacity:.7}
+.scheduleHero>div {min-width:0}

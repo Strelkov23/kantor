@@ -419,3 +419,39 @@ assert.match(html55,/Уступает: A, D/);
 assert.match(html55,/−2/);
 assert.match(decision55.renderComparison55([good55,{...worse55,uncertain:undefined}],0),/Недостаточно данных/);
 console.log("Decision comparison: Pareto, trade-offs, ties, missing values and signed chart passed");
+
+
+// Student release: freshness, Moscow date boundary and validated first-visit fallback.
+const freshness57=new Function(read("calendar-current-27.js")+"\nreturn calendarFreshness57;")();
+const live57={source:"current",manifest,period:bundle27.period};
+const sampleTime57=Date.parse(manifest.checked);
+assert.equal(freshness57(null,sampleTime57).state,"missing");
+assert.equal(freshness57(live57,sampleTime57+3600000).state,"fresh");
+assert.equal(freshness57({...live57,warning:"offline"},sampleTime57+3600000).state,"fallback");
+assert.equal(freshness57(live57,sampleTime57+37*3600000).state,"stale");
+assert.equal(freshness57(saved55,sampleTime57).state,"archive");
+assert.equal(freshness57(live57,Date.parse("2026-12-06T21:00:00Z")).state,"expired");
+const home57=new Function("calendarFreshness57","calendarStatus27","esc",read("student-dashboard.js")+"\nreturn calendarNotice57;")(freshness57,status55,String);
+assert.match(home57(live57,sampleTime57+37*3600000),/более 36 часов/);
+assert.match(home57(live57,Date.parse("2026-12-06T21:00:00Z")),/Период расписания закончился/);
+assert.match(home57(null,sampleTime57),/Официальный журнал/);
+async function testCalendarFallback57(){
+ const calls=[];
+ const make=(local)=>new Function("instituteCatalog","fetch","getJson08","indexedDB",read("calendar-current-27.js")+"\nreturn calendarSnapshot27;")(cat,async url=>{
+  calls.push(url);
+  if(url.startsWith("https://"))throw Error("blocked");
+  return {ok:true,json:async()=>local};
+ },async url=>{calls.push(url);return manifest},undefined);
+ const local=await make(bundle27)();
+ assert.equal(local.source,"current");
+ assert.equal(local.bundled,true);
+ assert.equal(local.files.size,83);
+ assert.ok(local.warning);
+ assert.equal(calls.at(-1),"data/current/calendar.json");
+ calls.length=0;
+ const archived=await make({...bundle27,files:[]})();
+ assert.equal(archived.source,"frozen");
+ assert.equal(calls.at(-1),"data/calendar-11/manifest.json");
+ console.log("Student release 0.57: freshness states and validated same-origin fallback passed");
+}
+testCalendarFallback57().catch(e=>{console.error(e);process.exitCode=1});
